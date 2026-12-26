@@ -36,9 +36,11 @@ jobs:
           prefix="$(bash tools/setup-ps5-opengl-sdk-14xx.sh)"
           echo "PS5_OPENGL_PREFIX=$prefix" >> "$GITHUB_ENV"
 
+      # The opengl and runtime prerequisites bootstrap the same zlib cache.
+      # Serialize top-level targets; retain parallelism inside each library build.
       - name: Build full app with the candidate SDKs
         run: >-
-          make -C app -j2 BUILD_JOBS=2
+          make -C app -j1 BUILD_JOBS=2
           PS5_PAYLOAD_SDK="$GITHUB_WORKSPACE/.deps/ps5-payload-sdk-14xx"
           PS5_OPENGL_PREFIX="$PS5_OPENGL_PREFIX"
           BUILD_LABEL="firmware-14xx-candidate"
