@@ -31,5 +31,7 @@ jobs:
       - name: Build core with the candidate SDK
         run: make -j2 SDK="$GITHUB_WORKSPACE/.deps/ps5-payload-sdk-14xx" build/ps5-discord.elf
 
-      - name: Build app with the candidate SDK
-        run: make -C app -j2 BUILD_JOBS=2 PS5_PAYLOAD_SDK="$GITHUB_WORKSPACE/.deps/ps5-payload-sdk-14xx" app
+      # The full app target additionally needs the separately pinned OpenGL SDK;
+      # its v1.0.0 release asset currently returns 404, so don't replace it by guesswork.
+      - name: Build app static libraries with the candidate SDK
+        run: make -C app -j2 BUILD_JOBS=2 PS5_PAYLOAD_SDK="$GITHUB_WORKSPACE/.deps/ps5-payload-sdk-14xx" libs
