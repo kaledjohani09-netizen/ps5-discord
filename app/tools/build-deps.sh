@@ -14,6 +14,21 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 sdk_root="${PS5_PAYLOAD_SDK:-$root/.deps/native/ps5-payload-sdk}"
 out="$root/build/deps"
 
+llvm_ar=${LLVM_AR:-}
+if [[ -z $llvm_ar ]]; then
+    for candidate in llvm-ar-23 llvm-ar-22 llvm-ar-21 llvm-ar-20 llvm-ar-19 \
+        llvm-ar-18 llvm-ar-17 llvm-ar-16 llvm-ar; do
+        if command -v "$candidate" >/dev/null 2>&1; then
+            llvm_ar=$(command -v "$candidate")
+            break
+        fi
+    done
+fi
+[[ -n $llvm_ar ]] || {
+    echo "missing llvm-ar (or LLVM_AR pointing to an LLVM archiver)" >&2
+    exit 2
+}
+
 # libwebp, decoder only: Discord serves avatars, icons and attachments as WebP.
 # Release tarball signed by the WebP release key; the hash pins that verified file.
 webp_version=1.4.0
@@ -76,10 +91,10 @@ fetch "https://github.com/nlohmann/json/releases/download/v$json_version/json.hp
 # what WebPDecodeRGBA needs.
 webp_flags=(-std=c11 -O2 -w -ffunction-sections -fdata-sections -I"$webp")
 compile "$out/webp" webp_flags "$webp"/src/dec/*.c "$webp"/src/dsp/*.c "$webp"/src/utils/*.c
-rm -f "$out/libwebpdec.a" && llvm-ar rcs "$out/libwebpdec.a" "$out"/webp/*.o
+rm -f "$out/libwebpdec.a" && "$llvm_ar" rcs "$out/libwebpdec.a" "$out"/webp/*.o
 
 hb_flags=(-std=c++17 -O2 -w -fno-exceptions -fno-rtti -ffunction-sections -fdata-sections -DHB_NO_MT)
 compile "$out/harfbuzz" hb_flags "$hb/src/harfbuzz.cc"
-rm -f "$out/libharfbuzz.a" && llvm-ar rcs "$out/libharfbuzz.a" "$out"/harfbuzz/*.o
+rm -f "$out/libharfbuzz.a" && "$llvm_ar" rcs "$out/libharfbuzz.a" "$out"/harfbuzz/*.o
 
 echo "deps: $out/libwebpdec.a $out/libharfbuzz.a $json"
