@@ -31,7 +31,31 @@ jobs:
       - name: Build core with the candidate SDK
         run: make -j2 SDK="$GITHUB_WORKSPACE/.deps/ps5-payload-sdk-14xx" build/ps5-discord.elf
 
-      # The full app target additionally needs the separately pinned OpenGL SDK;
-      # its v1.0.0 release asset currently returns 404, so don't replace it by guesswork.
-      - name: Build app static libraries with the candidate SDK
-        run: make -C app -j2 BUILD_JOBS=2 PS5_PAYLOAD_SDK="$GITHUB_WORKSPACE/.deps/ps5-payload-sdk-14xx" libs
+      - name: Fetch and verify isolated OpenGL SDK candidate
+        run: |
+          prefix="$(bash tools/setup-ps5-opengl-sdk-14xx.sh)"
+          echo "PS5_OPENGL_PREFIX=$prefix" >> "$GITHUB_ENV"
+
+      - name: Build full app with the candidate SDKs
+        run: >-
+          make -C app -j2 BUILD_JOBS=2
+          PS5_PAYLOAD_SDK="$GITHUB_WORKSPACE/.deps/ps5-payload-sdk-14xx"
+          PS5_OPENGL_PREFIX="$PS5_OPENGL_PREFIX"
+          BUILD_LABEL="firmware-14xx-candidate"
+          GIT_COMMIT="$GITHUB_SHA"
+          app
+
+      - name: Create test artifact checksum
+        run: |
+          cd app/dist
+          sha256sum PPSA99072.zip > PPSA99072.zip.sha256
+
+      - name: Upload temporary app artifact for manual device testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps5-discord-14xx-candidate-${{ github.sha }}
+          path: |
+            app/dist/PPSA99072.zip
+            app/dist/PPSA99072.zip.sha256
+          if-no-files-found: error
+          retention-days: 7
