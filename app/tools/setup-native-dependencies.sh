@@ -9,7 +9,7 @@ set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cache="$root/.deps/native"
-sdk="$cache/ps5-payload-sdk"
+sdk="${PS5_PAYLOAD_SDK:-$cache/ps5-payload-sdk}"
 zlib_directory="$cache/zlib"
 zlib_root="$zlib_directory/root"
 zlib_version="1.3.2"
@@ -47,7 +47,7 @@ ranlib=$(command -v llvm-ranlib-18 || command -v llvm-ranlib || command -v ranli
 }
 
 mkdir -p "$cache"
-if ! $skip_sdk && [[ ! -x "$sdk/bin/prospero-lld" ]]; then
+if ! $skip_sdk && [[ -z ${PS5_PAYLOAD_SDK:-} && ! -x "$sdk/bin/prospero-lld" ]]; then
     archive="$cache/ps5-payload-sdk.zip"
     temporary="$archive.download"
     wget -q "$sdk_url" -O "$temporary"
@@ -56,7 +56,7 @@ if ! $skip_sdk && [[ ! -x "$sdk/bin/prospero-lld" ]]; then
     unzip -q -o "$archive" -d "$cache"
 fi
 if ! $skip_sdk && [[ ! -x "$sdk/bin/prospero-lld" || ! -d "$sdk/target/include" ]]; then
-    echo "the pinned PS5 payload SDK is incomplete" >&2
+    echo "the selected PS5 payload SDK is incomplete: $sdk" >&2
     exit 2
 fi
 

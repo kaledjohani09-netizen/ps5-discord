@@ -46,10 +46,12 @@ BUILD_JOBS ?= $(shell nproc 2>/dev/null || echo 2)
 # ps5-discord: the system clang (any recent version) and no ccache by default, as spot5 builds.
 PS5_CLANG ?= clang
 USE_CCACHE ?= 0
+# Optional source-built SDK candidate: set PS5_PAYLOAD_SDK to the root .deps/ps5-payload-sdk-14xx path.
 # The payload SDK wrappers find LLVM through llvm-config; tools/llvm-config stands in
 # when the system has none (Fedora without llvm-devel).
 export LLVM_CONFIG ?= $(or $(shell command -v llvm-config),$(abspath tools/llvm-config))
 export BUILD_JOBS USE_CCACHE PS5_CLANG
+export PS5_PAYLOAD_SDK
 export HOST_CXX HOST_TEST_CXXFLAGS HOST_TEST_LDFLAGS
 export APP_DEFINITIONS APP_INCLUDE_PATHS APP_STATIC_ARCHIVES APP_IMPORT_STUBS APP_RUNTIME_MODULES
 export PS5_OPENGL_PREFIX

@@ -87,7 +87,7 @@ fself_magic=0x1D3D154F
 
 bash "$root/tools/validate-assets.sh" "$root/sce_sys"
 
-sdk_root="$root/.deps/native/ps5-payload-sdk"
+sdk_root="${PS5_PAYLOAD_SDK:-$root/.deps/native/ps5-payload-sdk}"
 
 build="$root/build"
 dist="$root/dist"

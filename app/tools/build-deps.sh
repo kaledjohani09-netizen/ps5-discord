@@ -11,7 +11,7 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-sdk_root="$root/.deps/native/ps5-payload-sdk"
+sdk_root="${PS5_PAYLOAD_SDK:-$root/.deps/native/ps5-payload-sdk}"
 out="$root/build/deps"
 
 # libwebp, decoder only: Discord serves avatars, icons and attachments as WebP.

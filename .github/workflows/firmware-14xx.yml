@@ -1,0 +1,35 @@
+name: firmware-14xx-candidate
+
+on:
+  push:
+    branches:
+      - feat/firmware-14xx-sdk
+
+permissions:
+  contents: read
+
+jobs:
+  build-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      LLVM_CONFIG: /usr/bin/llvm-config-18
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install LLVM 18 SDK build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang-18 lld-18 llvm-18-dev cmake ninja-build
+
+      - name: Build isolated SDK candidate from pinned upstream commit
+        run: make sdk-14xx
+
+      - name: Fetch project dependencies
+        run: make deps
+
+      - name: Build core with the candidate SDK
+        run: make -j2 SDK="$GITHUB_WORKSPACE/.deps/ps5-payload-sdk-14xx" build/ps5-discord.elf
+
+      - name: Build app with the candidate SDK
+        run: make -C app -j2 BUILD_JOBS=2 PS5_PAYLOAD_SDK="$GITHUB_WORKSPACE/.deps/ps5-payload-sdk-14xx" app

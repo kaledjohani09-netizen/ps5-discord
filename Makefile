@@ -8,6 +8,7 @@
 #   make host                     build/host/ps5-discord (runs on Linux, token in ./token)
 #   make test                     host self-checks
 #   make dave                     build libdave (DAVE E2EE) into .deps/dave with tools/dave/build.sh (run on arlp-pc)
+#   make sdk-14xx                 build an isolated SDK candidate from the pinned upstream source commit
 
 PS5_HOST ?=
 ELFLDR_PORT ?= 9021
@@ -17,7 +18,7 @@ PS5_FTP ?= anonymous:codex@$(PS5_HOST):2121
 CA_PEM := .deps/cacert-2026-10-20.pem
 HOST_CC ?= cc
 
-SDK := .deps/ps5-payload-sdk
+SDK ?= $(or $(PS5_PAYLOAD_SDK),.deps/ps5-payload-sdk)
 MBED := .deps/src/mbedtls-3.6.4
 ZLIB := .deps/src/zlib-1.3.2
 CJSON := .deps/src/cJSON-1.7.18
@@ -108,7 +109,7 @@ HOST_CFLAGS += -Ibuild
 PS5_OBJ = $(patsubst %.c,build/ps5/%.o,$(APP_SRC) $(PS5_ONLY_SRC) $(PS5_DAVE_SRC) src/platform/entropy_ps5.c build/ca_bundle.c $(DEP_SRC))
 HOST_OBJ = $(patsubst %.c,build/host/%.o,$(APP_SRC) $(HOST_DAVE_SRC) build/ca_bundle.c $(DEP_SRC))
 
-.PHONY: all deps dave host test deploy stop clean release FORCE
+.PHONY: all deps sdk-14xx dave host test deploy stop clean release FORCE
 .DEFAULT_GOAL := all
 
 build/build_config.h: FORCE
@@ -133,6 +134,9 @@ all: build/ps5-discord.elf
 
 deps:
 	@bash tools/deps.sh
+
+sdk-14xx:
+	@bash tools/setup-ps5-sdk-14xx.sh
 
 # Builds OpenSSL, mlspp and libdave for both targets (slow; once per machine).
 dave:
