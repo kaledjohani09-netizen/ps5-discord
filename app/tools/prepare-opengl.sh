@@ -10,7 +10,7 @@ set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 bash "$root/tools/setup-native-dependencies.sh" >/dev/null
-sdk="$root/.deps/native/ps5-payload-sdk"
+sdk="${PS5_PAYLOAD_SDK:-$root/.deps/native/ps5-payload-sdk}"
 
 if [[ -n ${PS5_OPENGL_PREFIX:-} ]]; then
     prefix=$(realpath -e -- "$PS5_OPENGL_PREFIX")
