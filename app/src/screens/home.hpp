@@ -107,6 +107,9 @@ class Home
     bool placed_ = false;
     std::array<int, static_cast<int>(HomeTab::count)> tab_focus_{};
     std::array<hui::tween::Spring, static_cast<int>(HomeTab::count)> tab_scroll_{};
+    // Rebuilt from the current snapshot once per update and reused by draw.
+    std::vector<const discord::User *> ordered_friends_cache_;
+    std::vector<TabItem> tab_items_cache_;
     std::optional<HomeOpen> open_;
 };
 

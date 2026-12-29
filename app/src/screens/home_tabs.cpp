@@ -168,7 +168,7 @@ std::vector<Home::TabItem> Home::layout_tab(const discord::Snapshot &s) const
 
 Rect Home::tab_focus_rect(const discord::Snapshot &s) const
 {
-    const std::vector<TabItem> items = layout_tab(s);
+    const std::vector<TabItem> &items = tab_items_cache_;
     const int t = static_cast<int>(tab_);
     if (items.empty()) // nothing to focus on the page: stay on its chip
         return item_rect(s, kChips, t);
@@ -179,7 +179,7 @@ Rect Home::tab_focus_rect(const discord::Snapshot &s) const
 
 void Home::update_tab(const discord::Snapshot &s, const hui::InputFrame &input, float dt, hui::ui::Feedback &feedback)
 {
-    const std::vector<TabItem> items = layout_tab(s);
+    const std::vector<TabItem> &items = tab_items_cache_;
     const int t = static_cast<int>(tab_);
     int &focus = tab_focus_[t];
     focus = std::clamp(focus, 0, std::max(0, static_cast<int>(items.size()) - 1));
@@ -285,7 +285,7 @@ void Home::update_tab(const discord::Snapshot &s, const hui::InputFrame &input, 
 
 void Home::draw_tab(const discord::Snapshot &s, DrawList &list) const
 {
-    const std::vector<TabItem> items = layout_tab(s);
+    const std::vector<TabItem> &items = tab_items_cache_;
     const int t = static_cast<int>(tab_);
     const float scroll = tab_scroll_[t].value;
     const bool content_focus = zone_ != kChips;

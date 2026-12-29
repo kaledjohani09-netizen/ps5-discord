@@ -112,7 +112,7 @@ int Home::row_count(const discord::Snapshot &s, int zone) const
     case kChips:
         return static_cast<int>(HomeTab::count);
     case kFriends: {
-        const int shown = std::min<int>(kFriendsShown, static_cast<int>(ordered_friends(s).size()));
+        const int shown = std::min<int>(kFriendsShown, static_cast<int>(ordered_friends_cache_.size()));
         return shown + (s.friends_online > shown ? 1 : 0);
     }
     case kRooms:
@@ -202,6 +202,8 @@ void Home::move(const discord::Snapshot &s, int dx, int dy, hui::ui::Feedback &f
 
 void Home::update(const discord::Snapshot &s, const hui::InputFrame &input, float dt, hui::ui::Feedback &feedback)
 {
+    ordered_friends_cache_ = ordered_friends(s);
+    tab_items_cache_ = layout_tab(s);
     for (int z = 0; z < kZones; ++z)
         index_[z] = std::clamp(index_[z], 0, std::max(0, row_count(s, z) - 1));
 
@@ -210,6 +212,7 @@ void Home::update(const discord::Snapshot &s, const hui::InputFrame &input, floa
         const int n = static_cast<int>(HomeTab::count);
         const int step = input.is_pressed(Action::page_next) ? 1 : -1;
         tab_ = static_cast<HomeTab>((static_cast<int>(tab_) + step + n) % n);
+        tab_items_cache_ = layout_tab(s);
         index_[kChips] = static_cast<int>(tab_);
         if (zone_ != kChips)
             zone_ = tab_ == HomeTab::all ? kRooms : kFriends;
@@ -232,6 +235,7 @@ void Home::update(const discord::Snapshot &s, const hui::InputFrame &input, floa
         if (input.is_pressed(Action::confirm))
         {
             tab_ = static_cast<HomeTab>(index_[kChips]);
+            tab_items_cache_ = layout_tab(s);
             feedback.play(hui::audio::Cue::tab);
         }
     }
@@ -257,7 +261,10 @@ void Home::update(const discord::Snapshot &s, const hui::InputFrame &input, floa
         if (input.is_pressed(Action::confirm))
         {
             if (zone_ == kChips)
+            {
                 tab_ = static_cast<HomeTab>(index_[kChips]);
+                tab_items_cache_ = layout_tab(s);
+            }
             else if (zone_ == kRecent && index_[kRecent] < static_cast<int>(s.recent.size()))
             {
                 const discord::Conversation &c = s.recent[static_cast<std::size_t>(index_[kRecent])];
@@ -266,7 +273,7 @@ void Home::update(const discord::Snapshot &s, const hui::InputFrame &input, floa
             else if (zone_ == kFriends)
             {
                 // A friend's face: your DM with them (made first if there is none).
-                const std::vector<const discord::User *> people = ordered_friends(s);
+                const std::vector<const discord::User *> &people = ordered_friends_cache_;
                 if (index_[kFriends] < std::min<int>(kFriendsShown, static_cast<int>(people.size())))
                 {
                     const discord::User &u = *people[static_cast<std::size_t>(index_[kFriends])];
@@ -333,7 +340,7 @@ void Home::draw_header(const discord::Snapshot &s, DrawList &list) const
 
 void Home::draw_friends(const discord::Snapshot &s, DrawList &list) const
 {
-    const std::vector<const discord::User *> people = ordered_friends(s);
+    const std::vector<const discord::User *> &people = ordered_friends_cache_;
     row_label(list, ink_, kFriendsLabel, "Friends online", std::to_string(s.friends_online));
     if (people.empty())
     {
@@ -343,7 +350,8 @@ void Home::draw_friends(const discord::Snapshot &s, DrawList &list) const
         return;
     }
     const int shown = std::min<int>(kFriendsShown, static_cast<int>(people.size()));
-    for (int i = 0; i < row_count(s, kFriends); ++i)
+    const int friend_rows = shown + (s.friends_online > shown ? 1 : 0);
+    for (int i = 0; i < friend_rows; ++i)
     {
         const Rect r = item_rect(s, kFriends, i);
         const float cx = r.cx();
